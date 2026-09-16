@@ -59,6 +59,7 @@ architecture decisions (see bottom). QA: **73 tests passing + 1 skipped**, ruff 
 | UI | Visual element builder | drag-reorder ESC/POS element builder + per-type editors, two-way JSON sync |
 | UI | i18n | en/es with language switcher |
 | API | Reprint + pagination | `POST /v1/jobs/{id}/reprint`, cursor pagination on the jobs list (amendments B10/B11) |
+| Packaging | Vibe Appliance compatibility | `.appliance/manifest.json`, multi-arch GHCR `latest`/`vN.M.K`/`sha-<short>` on every push, `VIBE_PRINT_MANAGED_INGRESS` (no in-app tunnel when the host owns ingress), `/` → `/admin/`, `X-Forwarded-Proto` from trusted proxies only (`tests/test_appliance.py`) |
 
 **Follow-up decisions applied:** preview endpoints render **inline unsaved** content (no version
 churn); YAML import **upserts by name** (idempotent re-import).

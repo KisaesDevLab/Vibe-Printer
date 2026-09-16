@@ -33,9 +33,11 @@ def resolve_remote(ctx: Context) -> dict[str, Any]:
     bypass = cfg.get("access_lan_bypass")
     out["access_lan_bypass"] = s.access_lan_bypass if bypass is None else bool(bypass)
     out["access_enabled"] = bool(out["access_team_domain"] and out["access_aud"])
-    # Managed tunnel (token is write-only — never returned).
+    # Managed tunnel (token is write-only — never returned). Under managed ingress (the host
+    # orchestrator owns TLS/hostname/tunnel) the in-app tunnel is never considered enabled.
+    out["managed_ingress"] = bool(s.managed_ingress)
     out["tunnel_mode"] = cfg.get("tunnel_mode", "named")
-    out["tunnel_enabled"] = bool(cfg.get("tunnel_enabled", False))
+    out["tunnel_enabled"] = bool(cfg.get("tunnel_enabled", False)) and not s.managed_ingress
     out["tunnel_token_set"] = bool(cfg.get("tunnel_token"))
     return out
 

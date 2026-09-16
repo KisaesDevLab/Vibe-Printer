@@ -15,6 +15,9 @@ interface RemoteCfg {
   tunnel_enabled: boolean;
   tunnel_token_set: boolean;
   tunnel_status?: { running: boolean; mode: string | null; url: string | null };
+  // true when an orchestrator (e.g. the Vibe Appliance) owns TLS/hostname/tunnel —
+  // the in-app tunnel is disabled server-side (VIBE_PRINT_MANAGED_INGRESS).
+  managed_ingress?: boolean;
 }
 
 const EMPTY: RemoteCfg = {
@@ -140,6 +143,18 @@ export function RemoteAccessPage() {
         {msg && <p className="muted">{msg}</p>}
       </div>
 
+      {data?.managed_ingress ? (
+        <div className="card">
+          <h3>Cloudflare Tunnel</h3>
+          <p className="muted" style={{ fontSize: 13 }}>
+            Ingress is managed by the host this gateway is installed on (for example the Vibe
+            Appliance's shared proxy and tunnel). The in-app tunnel is disabled here — public
+            access, TLS and the hostname are configured from the host's own console, not from
+            this page. The hostname above is display-only.
+          </p>
+        </div>
+      ) : (
+      <>
       <div className="card">
         <h3>Cloudflare Tunnel (managed)</h3>
         <p className="muted" style={{ fontSize: 13 }}>
@@ -201,6 +216,8 @@ export function RemoteAccessPage() {
             appliance stores no Cloudflare API token and never edits DNS — it only displays this.</li>
         </ol>
       </div>
+      </>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ on:
     branches: [main, master]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -76,9 +77,14 @@ jobs:
           npm --prefix web run e2e
 
   image:
+    # Publishes the appliance image the Vibe Appliance (and standalone installs) pull:
+    #   ghcr.io/kisaesdevlab/vibe-printer:{latest, vN.M.K, sha-<short>}
+    # EVERY build is multi-arch (linux/amd64 + linux/arm64). The appliance's default tag is
+    # `latest` and its hosts include arm64 (Raspberry Pi), so an amd64-only `latest` breaks
+    # `docker compose pull` there — keep both platforms on main pushes, not just on tags.
     needs: [backend, frontend, e2e]
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
       packages: write
@@ -92,25 +98,26 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Image name (lowercase) + platforms
+      - name: Image name (lowercase)
+        id: name
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/vibe-printer" >> "$GITHUB_OUTPUT"
+      - name: Image tags
         id: meta
-        run: |
-          echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/vibe-printer" >> "$GITHUB_OUTPUT"
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            echo "platforms=linux/amd64,linux/arm64" >> "$GITHUB_OUTPUT"
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          else
-            echo "platforms=linux/amd64" >> "$GITHUB_OUTPUT"
-            echo "tag=latest" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Build and push to GHCR
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.name.outputs.name }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+            type=sha,format=long,prefix=
+      - name: Build and push to GHCR (multi-arch)
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: ${{ steps.meta.outputs.platforms }}
+          platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ${{ steps.meta.outputs.name }}:${{ steps.meta.outputs.tag }}
-            ${{ steps.meta.outputs.name }}:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

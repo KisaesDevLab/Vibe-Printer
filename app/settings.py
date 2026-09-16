@@ -82,6 +82,12 @@ class Settings(BaseSettings):
     # Enforce Cloudflare Access only on tunnelled requests so direct-LAN access keeps working
     # (LAN still requires the shared secret). Set false to enforce Access on every request.
     access_lan_bypass: bool = True
+    # Ingress (TLS, hostname, tunnel) is owned by an external orchestrator — e.g. the Vibe
+    # Appliance's shared Caddy + its own Cloudflare Tunnel. When true the in-app managed
+    # cloudflared tunnel is disabled: it never auto-starts, the start endpoint refuses, and the
+    # admin UI hides the tunnel controls. A second tunnel would publish this gateway on a
+    # hostname the orchestrator does not know about and cannot take down.
+    managed_ingress: bool = False
 
     @property
     def db_path(self) -> Path:

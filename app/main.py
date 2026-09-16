@@ -11,13 +11,15 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .admin import router as admin_router
 from .api import jobs_router, print_router, printers_router
+from .auth import _peer_trusted
 from .context import build_context
 from .errors import install_error_handlers
 from .obs import RequestContextMiddleware, configure_logging, get_logger, install_metrics
@@ -46,6 +48,36 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return resp
 
 
+class ForwardedProtoMiddleware:
+    """Honor ``X-Forwarded-Proto`` from a trusted proxy peer only (same trust list as real-IP).
+
+    Behind a TLS-terminating reverse proxy (the standalone Caddy profile, or the Vibe
+    Appliance's shared Caddy) uvicorn sees plain HTTP, so any absolute redirect it emits —
+    e.g. ``/admin`` → ``/admin/`` from the static mount — would point at ``http://``. Only the
+    scheme is rewritten; ``scope["client"]`` is left alone so the app's own real-IP resolution
+    (and its anti-spoofing rule) keeps working unchanged.
+    """
+
+    def __init__(self, app: ASGIApp, trusted_proxies: list[str]) -> None:
+        self.app = app
+        self.trusted = trusted_proxies
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] in ("http", "websocket") and self.trusted:
+            client = scope.get("client")
+            peer = client[0] if client else ""
+            if _peer_trusted(peer, self.trusted):
+                for name, value in scope.get("headers", []):
+                    if name == b"x-forwarded-proto":
+                        proto = value.decode("latin-1").split(",")[0].strip().lower()
+                        if proto in ("http", "https"):
+                            if scope["type"] == "websocket":
+                                proto = "wss" if proto == "https" else "ws"
+                            scope["scheme"] = proto
+                        break
+        await self.app(scope, receive, send)
+
+
 def _reprovision_cups(ctx: Any) -> None:
     """Re-create CUPS queues from the DB on startup so they survive container rebuilds
     (CUPS state in /etc/cups is ephemeral; the DB is the source of truth)."""
@@ -69,6 +101,9 @@ async def _autostart_tunnel(ctx: Any) -> None:
     """Re-start the managed tunnel on boot if it was enabled (durable across restarts)."""
     from .remote import resolve_remote, tunnel_token
 
+    if ctx.settings.managed_ingress:
+        log.info("tunnel_autostart_skipped", reason="managed_ingress")
+        return
     r = resolve_remote(ctx)
     if not r["tunnel_enabled"]:
         return
@@ -122,6 +157,8 @@ def create_app() -> FastAPI:
 
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestContextMiddleware)
+    # Outermost: fix the scheme before anything builds an absolute URL from it.
+    app.add_middleware(ForwardedProtoMiddleware, trusted_proxies=get_settings().trusted_proxies)
 
     install_error_handlers(app)
     install_metrics(app)
@@ -153,6 +190,12 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=200 if ready else 503, content={"ready": ready, "checks": checks}
         )
+
+    @app.get("/", include_in_schema=False)
+    async def root() -> RedirectResponse:
+        # The bare root serves nothing: the UI is at /admin and the API at /v1. Send browsers
+        # to the UI (relative Location, so it is correct behind any proxy or emergency port).
+        return RedirectResponse(url="/admin/", status_code=308)
 
     if STATIC_DIR.exists():
         app.mount("/admin", StaticFiles(directory=str(STATIC_DIR), html=True), name="admin")

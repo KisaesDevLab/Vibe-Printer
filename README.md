@@ -30,6 +30,7 @@ configures everything. It ships as a self-hosted Docker appliance for a Raspberr
 - [Features](#features)
 - [Quick start (local, no hardware)](#quick-start-local-no-hardware)
 - [Production deployment](#production-deployment)
+  - [Running inside the Vibe Appliance](#running-inside-the-vibe-appliance)
 - [Printer setup](#printer-setup)
   - [ESC/POS network (TCP :9100)](#escpos-network-tcp-9100)
   - [ESC/POS USB](#escpos-usb)
@@ -198,6 +199,30 @@ in `/etc/vibe-print.env`, and installs+starts a `vibe-print` **systemd** service
   `/usr/local/bin`, so quick/named tunnels start from the Remote Access tab just like in Docker.
 - **SQLCipher-at-rest** isn't installed on arm64 (no wheel); use disk/volume encryption instead.
 - Manage it with `systemctl {status,restart} vibe-print` and `journalctl -u vibe-print -f`.
+
+---
+
+### Running inside the Vibe Appliance
+
+The [Vibe Appliance](https://github.com/KisaesDevLab/Vibe-Appliance) composes this image with the
+rest of the Vibe suite behind a shared Caddy and its own Cloudflare Tunnel. Nothing here is
+appliance-specific code — the same image runs standalone — but the contract the appliance relies
+on is:
+
+| Appliance expectation | Where it is met |
+|---|---|
+| `ghcr.io/kisaesdevlab/vibe-printer:{latest, vN.M.K, sha-<short>}`, **multi-arch** (amd64 + arm64) | CI `image` job — every push to `main` and every `v*` tag builds both platforms |
+| One container, port `8080`, UI at `/admin`, API at `/v1`, `/` → `/admin/` | `app/main.py` (the appliance also emits the same 308 at its proxy) |
+| `/readyz` returns 200 only when the DB and delivery worker are up | health endpoint; used by the compose healthcheck and the appliance's enable/update gates |
+| All state under one bind mount (`/data`) | `VIBE_PRINT_DATA_DIR=/data` — SQLite, assets, backup snapshots |
+| Every setting is a `VIBE_PRINT_*` env var; unrelated vars in shared env files are ignored | pydantic-settings `env_prefix` + `extra="ignore"` |
+| Real-IP and `X-Forwarded-Proto` trusted only from the proxy peers | `VIBE_PRINT_TRUSTED_PROXIES` (the appliance sets loopback + `172.16.0.0/12`) |
+| The appliance owns ingress — no second tunnel from inside the app | `VIBE_PRINT_MANAGED_INGRESS=true` (see [Remote access](#remote-access)) |
+| Per-app manifest | [`.appliance/manifest.json`](.appliance/manifest.json) — mirrored at `console/manifests/vibe-printer.json` in the appliance repo |
+
+Caveats on the appliance: the container sits on a Docker bridge network, so broadcast/mDNS
+**printer discovery does not see the office LAN** — add printers by IP. USB printers need the
+`devices:` passthrough uncommented in the appliance overlay (bare metal only).
 
 ---
 
@@ -676,6 +701,7 @@ All variables are prefixed `VIBE_PRINT_`.
 | `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` | — | enable Cloudflare Access JWT on admin routes |
 | `CLOUDFLARED_METRICS_URL` | — | tunnel health for `remote/status` |
 | `REMOTE_ACCESS_MODE` / `REMOTE_HOSTNAME` | `lan` / — | display-only remote-access info |
+| `MANAGED_INGRESS` | `false` | `true` when a host orchestrator (e.g. the Vibe Appliance) owns TLS/hostname/tunnel: disables the in-app tunnel entirely |
 | `IMAGE_DIGEST` | `dev` | surfaced in `/v1/version` (set by the update flow) |
 
 ---
@@ -699,6 +725,14 @@ Three selectable modes, all optional:
 - **Tailscale**: the private-network alternative — join the appliance to your tailnet.
 
 `/healthz` and `/readyz` stay open and outside Access so health checks don't break.
+
+**Managed ingress.** When the gateway is installed by an orchestrator that already provides
+public access — the Vibe Appliance's shared Caddy + tunnel — set `VIBE_PRINT_MANAGED_INGRESS=true`.
+The bundled `cloudflared` then never auto-starts, `POST /v1/admin/remote/tunnel/start` answers
+`409 conflict`, no tunnel token is stored, and the Remote Access tab hides the tunnel controls
+(hostname/mode stay editable for display). This prevents a second tunnel publishing the gateway
+on a hostname the orchestrator cannot manage. Behind any TLS-terminating proxy, `X-Forwarded-Proto`
+is honoured only from `TRUSTED_PROXIES` peers so redirects keep the `https://` scheme.
 
 ---
 

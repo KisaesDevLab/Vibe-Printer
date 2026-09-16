@@ -677,8 +677,11 @@ def put_remote(
     config = dict(dev["config"])
     existing = config.get("remote_access", {})
     # Keep the stored token unless a new non-empty one is supplied (it's write-only).
+    # Under managed ingress the in-app tunnel can never run, so a token is never stored.
     token = body.get("tunnel_token")
     token = token if token else existing.get("tunnel_token", "")
+    if ctx.settings.managed_ingress:
+        token = ""
     config["remote_access"] = {
         "mode": body.get("mode", "lan"),
         "hostname": body.get("hostname", ""),
@@ -687,7 +690,8 @@ def put_remote(
         "cloudflared_metrics_url": body.get("cloudflared_metrics_url", ""),
         "access_lan_bypass": bool(body.get("access_lan_bypass", True)),
         "tunnel_mode": body.get("tunnel_mode", existing.get("tunnel_mode", "named")),
-        "tunnel_enabled": bool(body.get("tunnel_enabled", existing.get("tunnel_enabled", False))),
+        "tunnel_enabled": bool(body.get("tunnel_enabled", existing.get("tunnel_enabled", False)))
+        and not ctx.settings.managed_ingress,
         "tunnel_token": token,
     }
     ctx.registry.update_device(
@@ -699,6 +703,17 @@ def put_remote(
     return resolve_remote(ctx)
 
 
+def _require_unmanaged_ingress(ctx: Context) -> None:
+    """The in-app tunnel is off-limits when an orchestrator (e.g. the Vibe Appliance) owns
+    ingress — a second tunnel would publish this gateway on a hostname it cannot manage."""
+    if ctx.settings.managed_ingress:
+        raise ApiError(
+            "conflict",
+            "managed ingress: the in-app tunnel is disabled (VIBE_PRINT_MANAGED_INGRESS=true); "
+            "public access is provided by the host orchestrator's own proxy/tunnel",
+        )
+
+
 @router.post("/remote/tunnel/start")
 async def tunnel_start(
     body: dict[str, Any] = Body(default={}),
@@ -708,6 +723,7 @@ async def tunnel_start(
     """Start the managed cloudflared tunnel (named uses the stored token; quick needs none)."""
     from .remote import resolve_remote, tunnel_token
 
+    _require_unmanaged_ingress(ctx)
     r = resolve_remote(ctx)
     mode = body.get("mode") or r["tunnel_mode"]
     metrics = "127.0.0.1:2000"
