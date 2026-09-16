@@ -211,7 +211,7 @@ on is:
 
 | Appliance expectation | Where it is met |
 |---|---|
-| `ghcr.io/kisaesdevlab/vibe-printer:{latest, vN.M.K, sha-<short>}`, **multi-arch** (amd64 + arm64) | CI `image` job — every push to `main` and every `v*` tag builds both platforms |
+| `ghcr.io/kisaesdevlab/vibe-printer:{latest, N.M.K, sha-<short>}`, **multi-arch** (amd64 + arm64); a `vN.M.K` git tag publishes `N.M.K` | CI `image` job — every push to `main` and every `v*` tag builds both platforms |
 | One container, port `8080`, UI at `/admin`, API at `/v1`, `/` → `/admin/` | `app/main.py` (the appliance also emits the same 308 at its proxy) |
 | `/readyz` returns 200 only when the DB and delivery worker are up | health endpoint; used by the compose healthcheck and the appliance's enable/update gates |
 | All state under one bind mount (`/data`) | `VIBE_PRINT_DATA_DIR=/data` — SQLite, assets, backup snapshots |

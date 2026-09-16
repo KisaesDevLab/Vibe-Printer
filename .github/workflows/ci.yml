@@ -78,7 +78,7 @@ jobs:
 
   image:
     # Publishes the appliance image the Vibe Appliance (and standalone installs) pull:
-    #   ghcr.io/kisaesdevlab/vibe-printer:{latest, vN.M.K, sha-<short>}
+    #   ghcr.io/kisaesdevlab/vibe-printer:{latest, N.M.K (from a vN.M.K git tag), sha-<short>}
     # EVERY build is multi-arch (linux/amd64 + linux/arm64). The appliance's default tag is
     # `latest` and its hosts include arm64 (Raspberry Pi), so an amd64-only `latest` breaks
     # `docker compose pull` there — keep both platforms on main pushes, not just on tags.
