@@ -59,6 +59,22 @@ function SecretGate({ onAuthed }: { onAuthed: () => void }) {
             {busy ? "Checking…" : "Unlock"}
           </button>
         </div>
+        <details style={{ marginTop: 16 }}>
+          <summary className="muted" style={{ cursor: "pointer", fontSize: 13 }}>
+            Where do I find the secret?
+          </summary>
+          <p className="muted" style={{ fontSize: 13 }}>
+            <strong>Vibe Appliance:</strong> the console's First-login card for Vibe Print, or on
+            the host: <code>sudo grep VIBE_PRINT_SECRET /opt/vibe/env/vibe-printer.env</code>
+          </p>
+          <p className="muted" style={{ fontSize: 13 }}>
+            <strong>Standalone:</strong> the <code>VIBE_PRINT_SECRET</code> value in your{" "}
+            <code>.env</code> file.
+          </p>
+          <p className="muted" style={{ fontSize: 13 }}>
+            After unlocking, the Device tab shows the secret with copy-ready connection details.
+          </p>
+        </details>
       </div>
     </div>
   );

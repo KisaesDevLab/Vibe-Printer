@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { AccessCard } from "../components/AccessCard";
 
 interface Device {
   name: string;
@@ -81,13 +82,7 @@ export function DevicePage() {
         <textarea value={yaml} onChange={(e) => setYaml(e.target.value)} placeholder="config YAML" />
       </div>
 
-      <div className="card">
-        <h3>Access</h3>
-        <p className="muted">
-          Auth is a single shared bearer secret held in this browser's sessionStorage. Rotate it on
-          the appliance via <code>VIBE_PRINT_SECRET</code> (rotating breaks existing clients).
-        </p>
-      </div>
+      <AccessCard />
 
       {msg && <p className="muted">{msg}</p>}
     </div>

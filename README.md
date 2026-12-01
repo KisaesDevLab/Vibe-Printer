@@ -377,6 +377,9 @@ Print to the pool's id like any printer; the gateway resolves a live member at s
 - The secret is set via `VIBE_PRINT_SECRET` and compared in constant time. **The service refuses to
   start if it is unset/empty** — it never runs open. Use a unique secret per appliance.
 - The admin UI prompts for the secret once and holds it in `sessionStorage` (no cookies → no CSRF).
+  The unlock screen says where to find the secret; after unlocking, **Device → Access** shows it
+  (masked, with Show/Copy) alongside the base URL, the `Authorization` header, and a test `curl`.
+  The value comes from the browser's own session — no API route returns the secret.
 - Optional **Cloudflare Access** JWT enforcement on `/v1/admin/*` (see [Remote access](#remote-access)).
 - Real client IP is trusted from `CF-Connecting-IP` / `X-Forwarded-For` **only** when the peer is in
   `VIBE_PRINT_TRUSTED_PROXIES`; rate limiting and audit use the real IP.
