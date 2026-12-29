@@ -11,6 +11,7 @@ from .auth import RateLimiter
 from .backends import PrinterLocks
 from .backends.factory import make_backend
 from .db import Database
+from .license import Licensing, open_licensing
 from .models import Capabilities, PrinterRead
 from .queue import JobStore
 from .registry import Registry
@@ -32,6 +33,7 @@ class Context:
     jobs: JobStore
     rate_limiter: RateLimiter
     tunnel: TunnelManager
+    licensing: Licensing | None = None  # None until a version ships a signing key
     worker: Worker | None = None
     started_at: float = 0.0  # monotonic seconds, set at lifespan startup (for uptime)
 
@@ -65,4 +67,5 @@ def build_context(settings: Settings) -> Context:
         jobs=JobStore(db),
         rate_limiter=RateLimiter(settings.rate_limit_per_minute),
         tunnel=TunnelManager(binary=settings.cloudflared_bin),
+        licensing=open_licensing(db, settings.license_file),
     )

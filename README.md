@@ -705,6 +705,7 @@ All variables are prefixed `VIBE_PRINT_`.
 | `CLOUDFLARED_METRICS_URL` | — | tunnel health for `remote/status` |
 | `REMOTE_ACCESS_MODE` / `REMOTE_HOSTNAME` | `lan` / — | display-only remote-access info |
 | `MANAGED_INGRESS` | `false` | `true` when a host orchestrator (e.g. the Vibe Appliance) owns TLS/hostname/tunnel: disables the in-app tunnel entirely |
+| `LICENSE_FILE` | `/run/vibe/license.vmf` | optional license-key file, mounted read-only. A key only shows the firm's name in the menu; a missing or bad file is no error. Not read until a version ships a signing key |
 | `IMAGE_DIGEST` | `dev` | surfaced in `/v1/version` (set by the update flow) |
 
 ---

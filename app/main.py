@@ -22,6 +22,7 @@ from .api import jobs_router, print_router, printers_router
 from .auth import _peer_trusted
 from .context import build_context
 from .errors import install_error_handlers
+from .license import shipped as license_shipped
 from .obs import RequestContextMiddleware, configure_logging, get_logger, install_metrics
 from .queue import Worker
 from .settings import get_settings
@@ -167,6 +168,10 @@ def create_app() -> FastAPI:
     app.include_router(printers_router)
     app.include_router(jobs_router)
     app.include_router(admin_router)
+    if license_shipped.SIGNING_KEYS:  # absent, docs included, until a version can check a key
+        from .license.routes import router as license_router
+
+        app.include_router(license_router)
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, str]:

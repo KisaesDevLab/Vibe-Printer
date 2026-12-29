@@ -34,7 +34,10 @@ router = APIRouter(
 # --------------------------------------------------------------------------- device
 @router.get("/device")
 def get_device(ctx: Context = Depends(get_ctx)) -> dict[str, Any]:
-    return ctx.registry.get_device()
+    device = ctx.registry.get_device()
+    if ctx.licensing is not None:  # the UI shows it at the foot of the menu
+        device["licensed_to"] = ctx.licensing.licensed_to()
+    return device
 
 
 @router.put("/device")

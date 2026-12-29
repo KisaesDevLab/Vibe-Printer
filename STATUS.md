@@ -78,6 +78,20 @@ the appliance model — building them would mean a different product:
 
 If you want either, it's a scoped follow-up with an explicit architecture change — say the word.
 
+## Optional "Licensed to <firm name>" (asleep)
+
+A license key is optional in this version: it only shows your firm's name at the foot of the menu. No
+feature depends on it (`app/license`). A firm that has a key for any Vibe app can add it on the
+**Device** page, or mount it read-only (`VIBE_PRINT_LICENSE_FILE`). Any failure means "no name".
+
+- **No signing key ships yet** (`app/license/shipped.py`), so nothing differs: no License card, no
+  `/v1/admin/license`, no `licensed_to`, and the file is not read. Adding the key takes a release that
+  edits that one file and runs `make gen-api` (the three routes then join the OpenAPI document).
+- The saved key has its own one-row table (`0006_license.sql`), because the Device page writes the
+  device config back whole. Only the key's id is audited.
+- Signatures are checked with `cryptography`, which the image has through the `access` extra. An
+  install without it shows no name.
+
 ## Environment notes
 
 - **SQLCipher** round-trip test is skipped on Windows (no wheel); it is installed and exercised in
