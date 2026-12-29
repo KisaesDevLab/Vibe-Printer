@@ -26,6 +26,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     test: "Test",
     live_preview: "Live preview",
     add_element: "Add element",
+    licensed_to: "Licensed to",
   },
   es: {
     printers: "Impresoras",
@@ -50,6 +51,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
     test: "Prueba",
     live_preview: "Vista previa",
     add_element: "Agregar elemento",
+    licensed_to: "Licencia a nombre de",
   },
 };
 

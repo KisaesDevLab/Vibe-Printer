@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { AccessCard } from "../components/AccessCard";
+import { LicenseCard, useLicensedTo } from "../components/LicenseCard";
 
 interface Device {
   name: string;
@@ -17,6 +18,7 @@ export function DevicePage() {
   const [tz, setTz] = useState("");
   const [yaml, setYaml] = useState("");
   const [msg, setMsg] = useState("");
+  const licensedTo = useLicensedTo();
 
   useEffect(() => {
     if (data) {
@@ -83,6 +85,8 @@ export function DevicePage() {
       </div>
 
       <AccessCard />
+
+      {licensedTo !== undefined && <LicenseCard />}
 
       {msg && <p className="muted">{msg}</p>}
     </div>

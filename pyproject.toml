@@ -29,6 +29,7 @@ usb = ["pyusb>=1.2"]
 access = ["pyjwt[crypto]>=2.8"]
 encrypt = ["sqlcipher3-binary>=0.5"]  # SQLCipher at rest (Linux wheels; not available on Windows)
 dev = [
+    "cryptography>=42",  # license-key tests; the image gets it from the `access` extra
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
     "ruff>=0.4",

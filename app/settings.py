@@ -89,6 +89,10 @@ class Settings(BaseSettings):
     # hostname the orchestrator does not know about and cannot take down.
     managed_ingress: bool = False
 
+    # Optional license-key file, mounted read-only. It only shows the firm's name in the UI, and it
+    # is not read until a version ships a signing key (app/license/shipped.py).
+    license_file: str = "/run/vibe/license.vmf"
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "vibe-print.sqlite"

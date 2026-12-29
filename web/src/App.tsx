@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, getSecret, setSecret } from "./api";
+import { useLicensedTo } from "./components/LicenseCard";
 import { useI18n } from "./i18n";
 import { DevicePage } from "./pages/Device";
 import { FormatsPage } from "./pages/Formats";
@@ -80,6 +81,18 @@ function SecretGate({ onAuthed }: { onAuthed: () => void }) {
   );
 }
 
+/** Foot of the menu, for everyone who unlocks the UI. Nothing without a license key. */
+function LicensedTo() {
+  const { t } = useI18n();
+  const name = useLicensedTo();
+  if (!name) return null;
+  return (
+    <p className="licensed">
+      {t("licensed_to")} {name}
+    </p>
+  );
+}
+
 export function App() {
   const [authed, setAuthed] = useState(!!getSecret());
   const [tab, setTab] = useState<Tab>("printers");
@@ -117,6 +130,7 @@ export function App() {
           <option value="en">English</option>
           <option value="es">Español</option>
         </select>
+        <LicensedTo />
       </nav>
       <main className="main">
         {tab === "printers" && <PrintersPage />}
